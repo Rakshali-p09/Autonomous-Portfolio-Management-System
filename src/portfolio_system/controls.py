@@ -58,7 +58,8 @@ class ComplianceGate:
         return Decision(True, "COMPLIANT")
 
 class StateAuditor:
-    def audit(self, account: Account, marks: dict[str, Decimal]) -> Decision:
+    def audit_structure(self, account: Account, marks: dict[str, Decimal]) -> Decision:
+        """Check ledger/market integrity without treating passive weight drift as a trade breach."""
         if not account.cash.is_finite() or account.cash < ZERO:
             return Decision(False, "INVALID_CASH_LEDGER")
         if set(account.positions) - account.mandate.permitted_assets:
@@ -72,6 +73,13 @@ class StateAuditor:
         nav = account.nav(marks)
         if not nav.is_finite() or nav <= ZERO:
             return Decision(False, "INVALID_NAV")
+        return Decision(True, "STRUCTURE_VALID")
+
+    def audit(self, account: Account, marks: dict[str, Decimal]) -> Decision:
+        structural = self.audit_structure(account, marks)
+        if not structural.approved:
+            return structural
+        nav = account.nav(marks)
         if account.cash / nav < account.mandate.cash_floor - Decimal("0.000001"):
             return Decision(False, "POST_FILL_CASH_FLOOR")
         if any(w > account.mandate.asset_ceiling + Decimal("0.000001") for w in account.weights(marks).values()):
