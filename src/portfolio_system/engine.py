@@ -10,6 +10,7 @@ from .mandates import mandate_for
 from .market import SyntheticMarket
 from .metrics import max_drawdown
 
+
 class PortfolioSimulation:
     def __init__(self, clients: int = 50, months: int = 24, seed: int = 2026, starting_cash: Decimal = Decimal("100000")):
         if clients < 1 or months < 1 or starting_cash <= ZERO:
@@ -47,7 +48,7 @@ class PortfolioSimulation:
                         continue
                     before = deepcopy(account)
                     self.ledger.apply(account, order, marks[order.asset])
-                    post = self.auditor.audit(account, marks)
+                    post = self.auditor.audit_transition(before, account, marks)
                     if not post.approved:
                         account.__dict__.update(before.__dict__)
                         rejected += 1
@@ -58,7 +59,7 @@ class PortfolioSimulation:
                     month_notional += notional
                     traded += notional
                     filled += 1
-                    self.audit_log.append({"month": month, "client": account.client_id, "order": order.order_id, "event": "filled", "reason": "independent_post_fill_audit_passed"})
+                    self.audit_log.append({"month": month, "client": account.client_id, "order": order.order_id, "event": "filled", "reason": post.reason})
                 nav = account.nav(marks)
                 account.nav_path.append(nav)
                 account.peak_nav = max(account.peak_nav, nav)
