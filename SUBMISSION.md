@@ -3,7 +3,7 @@
 **Candidate Name:** Rakshali Patidar  
 **Institution & Roll Identifier:** VIT-AP University | 23BCE8906  
 **GitHub Repository Link:** https://github.com/Rakshali-p09/Autonomous-Portfolio-Management-System  
-**Target Commit Hash:** [Insert frozen commit SHA]
+**Target Code Commit Hash:** `f487140fd09d15c2aa50cac4a4e5650ee84fccea`
 
 ## 1. Problem Definition
 Manage 50 distinct client accounts for 24 simulated months while preserving mandate suitability, asset authorization, cash reserves, position validity and auditable execution.
