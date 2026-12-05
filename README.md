@@ -45,7 +45,6 @@ Use `python3.11` instead if that is the Python version installed on your machine
 Run this from the repository root, with the virtual environment activated:
 
 ```bash
-python -m pip install --upgrade pip
 python -m pip install -e ".[test]"
 ```
 
