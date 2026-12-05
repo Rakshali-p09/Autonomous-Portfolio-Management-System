@@ -66,7 +66,7 @@ python -m pytest -q
 python benchmarks/run.py
 ```
 
-The benchmark script runs the documented multi-seed 50-client and 500-client scenarios. Runtime varies by operating system and hardware; financial results are deterministic for a given seed and configuration.
+The test suite includes adversarial market-repricing cases: a sudden equity rally that creates simultaneous cash-reserve and concentration breaches, and a severe market selloff. The benchmark script runs the documented multi-seed 50-client and 500-client scenarios. Runtime varies by operating system and hardware; financial results are deterministic for a given seed and configuration.
 
 ### Optional: use Make
 
