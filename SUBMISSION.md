@@ -6,15 +6,15 @@
 **Target Code Commit Hash:** `e8f571211668f4e7f277ca0233480a2a3a6e7a95`
 
 ## 1. Problem Definition
-- Manage **50 distinct client accounts** over **24 simulated months**.
+- Manage **50 client accounts** over **24 simulated months**.
 - Preserve mandate suitability, asset authorization, cash reserves, position validity and auditable execution.
 
 ## 2. Solution Approach with Use Case
 - Update market marks monthly and calculate each account's value.
-- Use a mandate-aware planner to generate sell orders before buy orders.
+- Use a mandate-aware planner to generate sells before buys.
 - Apply a NAV-relative no-trade band for ordinary rebalancing.
-- Trigger explicit risk-reducing sells when passive market movements breach hard cash-reserve or per-asset concentration limits.
-- Run each order through independent risk and compliance gates.
+- Trigger risk-reducing sells when passive market movements breach hard cash-reserve or per-asset concentration limits.
+- Run each order through risk and compliance gates.
 - Process approved orders through:
   - An idempotent ledger.
   - A transition auditor that permits intermediate risk-reducing fills but rejects fills that worsen existing policy violations.
@@ -22,7 +22,7 @@
 
 ## 3. User Interface Design
 - Provide a command-line evaluation interface.
-- Emit machine-readable JSON containing:
+- Emit JSON containing:
   - AUM and order outcomes.
   - Turnover and drawdown.
   - Volatility and Sharpe ratio.
@@ -51,7 +51,7 @@
 - Validate adversarial market conditions:
   - A discontinuous equity rally creates simultaneous cash-floor and concentration breaches; tests verify deterministic sell-before-buy remediation and a compliant final state.
   - A severe selloff test checks positive marks and structural validity.
-- Process accounts sequentially, avoiding shared-ledger races in this workload.
+- Process accounts sequentially, avoiding shared-ledger races.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 - **Benchmark environment:** Python 3.12.16, Linux x86_64 (glibc 2.43).
@@ -65,12 +65,12 @@
   - Zero rejections, rollbacks, structural failures and final policy drift.
 - **Default run; 50 clients × 24 months, seed 2026:**
   - 282 fills, zero rejections, zero rollbacks and zero final policy drift.
-- The benchmark suite reports AUM, turnover, drawdown, volatility and Sharpe per seed in the workflow log.
+- Per-seed workflow logs report AUM, turnover, drawdown, volatility and Sharpe.
 - GitHub Actions runs tests on Python 3.11 and 3.12, benchmarks on Python 3.12, and a Docker build/run check.
 - Synthetic-market results are seed-dependent and are not forecasts.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- Sequential account processing and in-memory audit events favor determinism and simple recovery over parallel throughput.
+- Sequential account processing and in-memory audit events favor determinism and recovery over parallel throughput.
 - At 10× scale:
   - Valuation and per-order validation remain linear in accounts × assets × months.
   - Event retention and Python object overhead are expected pressure points.
@@ -83,5 +83,5 @@
 - The planner was updated to generate deterministic risk-reducing sells for hard-limit breaches.
 - The transition auditor was updated to allow intermediate corrective fills while rejecting transitions that worsen violations.
 - A five-seed out-of-sample panel and explicit market-shock tests were added to verify the correction.
-- This is a research simulator. Passing these tests is evidence for the tested scenarios, not proof for every possible market path.
+- This is a research simulator. Passing these tests is evidence for tested scenarios, not proof for every possible market path.
 - Final test and benchmark results must be generated from the submitted code commit.
