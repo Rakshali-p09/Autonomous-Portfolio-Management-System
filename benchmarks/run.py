@@ -1,4 +1,11 @@
 import json, platform, statistics, sys
+from pathlib import Path
+
+# Allow direct execution from the repository checkout without requiring
+# callers to set PYTHONPATH or install the package in editable mode.
+SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(SRC_DIR))
+
 from portfolio_system.engine import PortfolioSimulation
 from portfolio_system.metrics import max_drawdown, return_statistics
 
