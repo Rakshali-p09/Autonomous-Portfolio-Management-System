@@ -65,12 +65,17 @@ class PortfolioSimulation:
             monthly_aum.append(sum((a.nav(marks) for a in self.accounts), ZERO))
         client_paths = [a.nav_path for a in self.accounts]
         worst_client_dd = max((max_drawdown(p) for p in client_paths), default=ZERO)
-        final_state_audit_failures = sum(
-            not self.auditor.audit(account, marks).approved for account in self.accounts
-        )
+        structural_failures = 0
+        policy_drift_accounts = 0
+        for account in self.accounts:
+            structural = self.auditor.audit_structure(account, marks)
+            if not structural.approved:
+                structural_failures += 1
+            elif not self.auditor.audit(account, marks).approved:
+                policy_drift_accounts += 1
         return SimulationResult(
             self.seed, self.clients, self.months, initial, monthly_aum[-1],
             monthly_aum, submitted, filled, rejected, blocked, rollbacks,
             traded, worst_client_dd, perf_counter() - started,
-            final_state_audit_failures,
+            structural_failures, policy_drift_accounts,
         )
