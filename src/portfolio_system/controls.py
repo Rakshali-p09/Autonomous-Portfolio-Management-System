@@ -1,6 +1,7 @@
 from decimal import Decimal
 from .domain import Account, Decision, Order, ZERO
 
+
 class RiskGate:
     def approve(self, account: Account, order: Order, marks: dict[str, Decimal], month_notional: Decimal) -> Decision:
         if order.client_id != account.client_id:
@@ -32,8 +33,10 @@ class RiskGate:
                 return Decision(False, "DRAWDOWN_BUY_HALT")
         return Decision(True, "APPROVED")
 
+
 class ComplianceGate:
     """Independent mandate and suitability check."""
+
     def inspect(self, account: Account, order: Order, marks: dict[str, Decimal]) -> Decision:
         if order.client_id != account.client_id:
             return Decision(False, "MANDATE_OWNER_MISMATCH")
@@ -57,9 +60,10 @@ class ComplianceGate:
             return Decision(False, "UNKNOWN_SIDE")
         return Decision(True, "COMPLIANT")
 
+
 class StateAuditor:
     def audit_structure(self, account: Account, marks: dict[str, Decimal]) -> Decision:
-        """Check ledger/market integrity without treating passive weight drift as a trade breach."""
+        """Check ledger/market integrity independently of market-driven policy drift."""
         if not account.cash.is_finite() or account.cash < ZERO:
             return Decision(False, "INVALID_CASH_LEDGER")
         if set(account.positions) - account.mandate.permitted_assets:
@@ -75,13 +79,37 @@ class StateAuditor:
             return Decision(False, "INVALID_NAV")
         return Decision(True, "STRUCTURE_VALID")
 
+    def _policy_violations(self, account: Account, marks: dict[str, Decimal]) -> tuple[Decimal, Decimal]:
+        nav = account.nav(marks)
+        cash_deficit = max(ZERO, account.mandate.cash_floor - account.cash / nav)
+        concentration_excess = max(
+            (max(ZERO, weight - account.mandate.asset_ceiling) for weight in account.weights(marks).values()),
+            default=ZERO,
+        )
+        return cash_deficit, concentration_excess
+
     def audit(self, account: Account, marks: dict[str, Decimal]) -> Decision:
         structural = self.audit_structure(account, marks)
         if not structural.approved:
             return structural
-        nav = account.nav(marks)
-        if account.cash / nav < account.mandate.cash_floor - Decimal("0.000001"):
+        cash_deficit, concentration_excess = self._policy_violations(account, marks)
+        tolerance = Decimal("0.000001")
+        if cash_deficit > tolerance:
             return Decision(False, "POST_FILL_CASH_FLOOR")
-        if any(w > account.mandate.asset_ceiling + Decimal("0.000001") for w in account.weights(marks).values()):
+        if concentration_excess > tolerance:
             return Decision(False, "POST_FILL_CONCENTRATION")
         return Decision(True, "STATE_VALID")
+
+    def audit_transition(self, before: Account, after: Account, marks: dict[str, Decimal]) -> Decision:
+        """Permit intermediate risk-reducing fills while a drift remediation is in progress."""
+        structural = self.audit_structure(after, marks)
+        if not structural.approved:
+            return structural
+        before_cash, before_concentration = self._policy_violations(before, marks)
+        after_cash, after_concentration = self._policy_violations(after, marks)
+        tolerance = Decimal("0.000001")
+        if after_cash > before_cash + tolerance or after_concentration > before_concentration + tolerance:
+            return Decision(False, "POLICY_BREACH_WORSENED")
+        if after_cash <= tolerance and after_concentration <= tolerance:
+            return Decision(True, "STATE_VALID")
+        return Decision(True, "RISK_REDUCING_TRANSITION")
