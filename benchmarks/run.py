@@ -15,6 +15,8 @@ def run_case(clients, months, seeds):
             "rejections": result.orders_rejected,
             "compliance_blocks": result.compliance_blocks,
             "post_fill_rollbacks": result.post_fill_rollbacks,
+            "final_state_structural_failures": result.final_state_structural_failures,
+            "final_policy_limit_drift_accounts": result.final_policy_limit_drift_accounts,
             "turnover_multiple": float(result.total_notional / result.initial_aum),
             "max_drawdown": float(max_drawdown([result.initial_aum, *result.monthly_aum])),
             **return_statistics([result.initial_aum, *result.monthly_aum]),
