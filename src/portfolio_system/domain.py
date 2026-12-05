@@ -78,3 +78,4 @@ class SimulationResult:
     total_notional: Decimal
     max_drawdown: Decimal
     runtime_seconds: float = 0.0
+    final_state_audit_failures: int = 0
